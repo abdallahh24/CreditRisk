@@ -1,0 +1,1302 @@
+<title>Inside the Credit Model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+
+<style>
+:root {
+  --paper:      #f7f8f6;
+  --surface:    #ffffff;
+  --surface-2:  #edf0ed;
+  --ink:        #14181a;
+  --ink-2:      #474f50;
+  --ink-3:      #79807f;
+  --rule:       #dde2df;
+  --rule-2:     #c6cdc9;
+  --accent:     #0d6157;
+  --accent-ink: #0d6157;
+  --accent-wash:#e2efec;
+  --warn:       #8a5306;
+  --warn-wash:  #fbf1e2;
+  --risk:       #a52a1d;
+  --risk-wash:  #fbecea;
+  --good:       #146b46;
+  --good-wash:  #e5f3ec;
+  --shadow:     0 1px 2px rgba(20,24,26,.05), 0 8px 24px -14px rgba(20,24,26,.18);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper:      #0f1213;
+    --surface:    #171b1c;
+    --surface-2:  #1e2324;
+    --ink:        #eaeeec;
+    --ink-2:      #a8b1af;
+    --ink-3:      #78817f;
+    --rule:       #262c2d;
+    --rule-2:     #39413f;
+    --accent:     #4fc4b0;
+    --accent-ink: #66d2bf;
+    --accent-wash:#122b28;
+    --warn:       #e0a75c;
+    --warn-wash:  #2a2015;
+    --risk:       #ef9084;
+    --risk-wash:  #2b1917;
+    --good:       #5cc98f;
+    --good-wash:  #12261c;
+    --shadow:     0 1px 2px rgba(0,0,0,.4), 0 8px 24px -14px rgba(0,0,0,.75);
+  }
+}
+:root[data-theme="dark"] {
+  --paper:      #0f1213;
+  --surface:    #171b1c;
+  --surface-2:  #1e2324;
+  --ink:        #eaeeec;
+  --ink-2:      #a8b1af;
+  --ink-3:      #78817f;
+  --rule:       #262c2d;
+  --rule-2:     #39413f;
+  --accent:     #4fc4b0;
+  --accent-ink: #66d2bf;
+  --accent-wash:#122b28;
+  --warn:       #e0a75c;
+  --warn-wash:  #2a2015;
+  --risk:       #ef9084;
+  --risk-wash:  #2b1917;
+  --good:       #5cc98f;
+  --good-wash:  #12261c;
+  --shadow:     0 1px 2px rgba(0,0,0,.4), 0 8px 24px -14px rgba(0,0,0,.75);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: 16.5px;
+  line-height: 1.68;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap { max-width: 1060px; margin: 0 auto; padding: 0 26px 100px; }
+.col  { max-width: 67ch; }
+
+/* --------------------------------------------------------- masthead */
+.masthead { padding: 68px 0 30px; border-bottom: 1px solid var(--rule); margin-bottom: 40px; }
+.eyebrow {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 11.5px; font-weight: 500; letter-spacing: .17em;
+  text-transform: uppercase; color: var(--ink-3); margin: 0 0 20px;
+}
+h1 {
+  font-family: Newsreader, Georgia, serif; font-weight: 500;
+  font-size: clamp(2.4rem, 5.6vw, 3.7rem); line-height: 1.06;
+  letter-spacing: -.02em; text-wrap: balance; margin: 0 0 18px;
+}
+h1 em { font-style: italic; color: var(--accent-ink); }
+.standfirst {
+  font-family: Newsreader, Georgia, serif; font-size: 1.28rem; line-height: 1.52;
+  color: var(--ink-2); max-width: 58ch; margin: 0;
+}
+
+/* --------------------------------------------------------- contents */
+.toc {
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 3px;
+  padding: 24px 28px; margin: 0 0 56px; box-shadow: var(--shadow);
+}
+.toc h2 {
+  font-family: "IBM Plex Mono", monospace; font-size: 11px; font-weight: 600;
+  letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3);
+  margin: 0 0 16px;
+}
+.toc ol { margin: 0; padding: 0; list-style: none;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(250px,1fr)); gap: 9px 30px; }
+.toc li { margin: 0; display: flex; gap: 12px; align-items: baseline; }
+.toc .num {
+  font-family: "IBM Plex Mono", monospace; font-size: 11.5px; font-weight: 600;
+  color: var(--accent-ink); flex: none;
+}
+.toc a { color: var(--ink); text-decoration: none; border-bottom: 1px solid transparent; }
+.toc a:hover, .toc a:focus-visible { border-bottom-color: var(--accent); }
+.toc .yours { color: var(--accent-ink); font-weight: 600; }
+
+/* --------------------------------------------------------- sections */
+section { margin: 0 0 70px; scroll-margin-top: 20px; }
+.sechead { display: flex; gap: 18px; align-items: baseline; margin: 0 0 24px;
+           padding-top: 14px; border-top: 2px solid var(--ink); }
+.secnum {
+  font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 600;
+  color: var(--accent-ink); letter-spacing: .06em; padding-top: .5em;
+  flex: none; width: 2.2em;
+}
+h2.sect {
+  font-family: Newsreader, Georgia, serif; font-weight: 500;
+  font-size: clamp(1.55rem, 3.1vw, 2.05rem); line-height: 1.16;
+  letter-spacing: -.017em; margin: 0; text-wrap: balance;
+}
+h3 {
+  font-family: "IBM Plex Sans", sans-serif; font-weight: 600; font-size: 1.05rem;
+  margin: 36px 0 12px; color: var(--ink); letter-spacing: -.004em;
+}
+h4 {
+  font-family: "IBM Plex Mono", monospace; font-size: 11.5px; font-weight: 600;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3);
+  margin: 30px 0 10px;
+}
+p { margin: 0 0 17px; }
+.col p, .col ul, .col ol, .col dl { max-width: 67ch; }
+ul, ol { margin: 0 0 17px; padding-left: 1.3em; }
+li { margin-bottom: 9px; }
+strong { font-weight: 600; }
+em.term { font-style: normal; font-weight: 600; color: var(--accent-ink); }
+code {
+  font-family: "IBM Plex Mono", monospace; font-size: .85em;
+  background: var(--surface-2); padding: .12em .38em; border-radius: 3px;
+  border: 1px solid var(--rule);
+}
+pre {
+  font-family: "IBM Plex Mono", monospace; font-size: 13px; line-height: 1.6;
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 3px;
+  padding: 16px 18px; overflow-x: auto; margin: 20px 0;
+}
+pre code { background: none; border: none; padding: 0; font-size: inherit; }
+
+/* --------------------------------------------------------- callouts */
+.box {
+  border: 1px solid var(--rule); border-left: 3px solid var(--rule-2);
+  background: var(--surface); border-radius: 3px;
+  padding: 19px 23px; margin: 24px 0; font-size: 15.4px;
+}
+.box .lab {
+  font-family: "IBM Plex Mono", monospace; font-size: 10.5px; font-weight: 600;
+  letter-spacing: .13em; text-transform: uppercase; display: block;
+  margin-bottom: 9px; color: var(--ink-3);
+}
+.box p:last-child, .box ul:last-child { margin-bottom: 0; }
+.box.plain { border-left-color: var(--accent); background: var(--accent-wash); }
+.box.plain .lab { color: var(--accent-ink); }
+.box.say   { border-left-color: var(--good); background: var(--good-wash); }
+.box.say .lab { color: var(--good); }
+.box.say p { font-family: Newsreader, Georgia, serif; font-size: 1.06rem;
+             font-style: italic; color: var(--ink); }
+.box.warn  { border-left-color: var(--warn); background: var(--warn-wash); }
+.box.warn .lab { color: var(--warn); }
+
+/* --------------------------------------------------------- tables */
+.tw { overflow-x: auto; margin: 22px 0; border: 1px solid var(--rule);
+      border-radius: 3px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.2px; }
+caption { caption-side: bottom; text-align: left; font-size: 12.5px;
+  color: var(--ink-3); padding: 11px 16px; border-top: 1px solid var(--rule); line-height: 1.5; }
+th, td { padding: 10px 16px; text-align: left; border-bottom: 1px solid var(--rule);
+         vertical-align: top; }
+td.n, th.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+thead th {
+  font-family: "IBM Plex Mono", monospace; font-size: 10.5px; font-weight: 600;
+  letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3);
+  background: var(--surface-2); border-bottom: 1px solid var(--rule-2); white-space: nowrap;
+}
+tbody tr:last-child td { border-bottom: none; }
+tr.hero td { background: var(--accent-wash); }
+tr.hero td:first-child { box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; }
+.win { color: var(--good); font-weight: 600; }
+.lose { color: var(--risk); }
+
+/* --------------------------------------------------------- figures */
+figure { margin: 28px 0; }
+svg .hl-f { fill: var(--accent-ink); }
+svg .hl-s { stroke: var(--accent-ink); }
+svg .rk-f { fill: var(--risk); }
+svg .rk-s { stroke: var(--risk); }
+svg .gd-f { fill: var(--good); }
+svg .wn-f { fill: var(--warn); }
+figure svg { display: block; width: 100%; max-width: 100%; height: auto; }
+.svgwrap { background: var(--surface); border: 1px solid var(--rule);
+  border-radius: 3px; padding: 20px 18px; overflow-x: auto; box-shadow: var(--shadow); }
+figcaption { font-size: 12.6px; color: var(--ink-3); line-height: 1.55;
+  padding-top: 11px; max-width: 76ch; }
+
+/* --------------------------------------------------------- glossary */
+dl.gloss { margin: 22px 0; }
+dl.gloss dt { font-weight: 600; margin-top: 18px; font-size: 15.6px; }
+dl.gloss dd { margin: 4px 0 0; color: var(--ink-2); max-width: 67ch; }
+
+footer { border-top: 1px solid var(--rule); padding-top: 24px; margin-top: 30px;
+  font-size: 13.5px; color: var(--ink-3); }
+
+@media (max-width: 640px) {
+  .wrap { padding: 0 17px 70px; }
+  .sechead { gap: 11px; }
+  .secnum { width: auto; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="wrap">
+
+<header class="masthead">
+  <p class="eyebrow">Project 4 &#183; Credit Risk Assessment &#183; A guide for Person 4</p>
+  <h1>Inside the <em>credit</em> model</h1>
+  <p class="standfirst">Everything this project does, from the very beginning &#8212; what the data is,
+  what each model actually does, and what your part means. Written assuming you know nothing yet.</p>
+</header>
+
+<nav class="toc">
+  <h2>Contents</h2>
+  <ol>
+    <li><span class="num">01</span><a href="#s1">What the project is asking</a></li>
+    <li><span class="num">02</span><a href="#s2">The data</a></li>
+    <li><span class="num">03</span><a href="#s3">Person 1 &#8212; preparing the data</a></li>
+    <li><span class="num">04</span><a href="#s4">Person 2 &#8212; the three models</a></li>
+    <li><span class="num">05</span><a href="#s5">Person 3 &#8212; the modification</a></li>
+    <li><span class="num">06</span><a href="#s6" class="yours">Your part &#8212; the confusion matrix</a></li>
+    <li><span class="num">07</span><a href="#s7" class="yours">Your part &#8212; the metrics</a></li>
+    <li><span class="num">08</span><a href="#s8" class="yours">Your part &#8212; choosing the model</a></li>
+    <li><span class="num">09</span><a href="#s9" class="yours">Your part &#8212; feature importance</a></li>
+    <li><span class="num">10</span><a href="#s10" class="yours">Your part &#8212; weights and biases</a></li>
+    <li><span class="num">11</span><a href="#s11" class="yours">Your part &#8212; new applicants</a></li>
+    <li><span class="num">12</span><a href="#s12">The three problems we found</a></li>
+    <li><span class="num">13</span><a href="#s13">Numbers to memorise</a></li>
+    <li><span class="num">14</span><a href="#s14">Glossary</a></li>
+  </ol>
+</nav>
+
+<!-- ================================================================ 1 -->
+<section id="s1">
+  <div class="sechead"><span class="secnum">01</span>
+    <h2 class="sect">What the project is actually asking</h2></div>
+  <div class="col">
+    <p>A bank receives loan applications. Some of those people will pay the money back.
+    Some won't. The bank would very much like to know which is which <em>before</em>
+    handing over the cash.</p>
+
+    <p>Your project's job: take <strong>1,000 real loan applications from the past,
+    where we already know who paid back and who didn't</strong>, and build something
+    that learns the pattern. Then, when a brand-new applicant walks in, that something
+    can look at their details and say &ldquo;this one looks safe&rdquo; or &ldquo;this
+    one looks risky.&rdquo;</p>
+
+    <div class="box plain">
+      <span class="lab">In plain words</span>
+      <p>This is <em class="term">supervised classification</em>. <em class="term">Supervised</em>
+      because we're learning from examples where the right answer is already known &#8212;
+      like studying with an answer key. <em class="term">Classification</em> because the
+      answer is a category (good / bad), not a number (unlike predicting a house price,
+      which would be <em class="term">regression</em>).</p>
+    </div>
+
+    <p>The project brief requires you to build <strong>three different models</strong>,
+    compare them properly, pick the best one and justify it. Four people split the work,
+    and it runs as a pipeline &#8212; each person's output is the next person's input.</p>
+  </div>
+
+  <figure>
+    <div class="svgwrap">
+    <svg viewBox="0 0 940 250" role="img" aria-label="Pipeline diagram: Person 1 prepares the data, Person 2 trains three models, Person 3 modifies the neural network, Person 4 evaluates all five models and selects one">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+        </marker>
+      </defs>
+      <g font-family="IBM Plex Sans, sans-serif" fill="currentColor">
+
+        <!-- P1 -->
+        <rect x="8" y="72" width="150" height="86" rx="3" fill="none" stroke="currentColor" stroke-width="1.3"/>
+        <text x="20" y="94" font-size="10.5" font-family="IBM Plex Mono, monospace" opacity=".62">PERSON 1</text>
+        <text x="20" y="116" font-size="13.5" font-weight="600">Prepare data</text>
+        <text x="20" y="135" font-size="11.5" opacity=".72">1,000 rows &#8594; 48 columns</text>
+        <text x="20" y="150" font-size="11.5" opacity=".72">split 800 / 200</text>
+
+        <!-- P2 -->
+        <rect x="212" y="30" width="170" height="170" rx="3" fill="none" stroke="currentColor" stroke-width="1.3"/>
+        <text x="224" y="52" font-size="10.5" font-family="IBM Plex Mono, monospace" opacity=".62">PERSON 2</text>
+        <text x="224" y="74" font-size="13.5" font-weight="600">Train 3 models</text>
+        <rect x="224" y="86" width="146" height="26" rx="2" fill="currentColor" opacity=".07"/>
+        <text x="234" y="103" font-size="11.5">Logistic Regression</text>
+        <rect x="224" y="118" width="146" height="26" rx="2" fill="currentColor" opacity=".07"/>
+        <text x="234" y="135" font-size="11.5">Random Forest</text>
+        <rect x="224" y="150" width="146" height="26" rx="2" fill="currentColor" opacity=".07"/>
+        <text x="234" y="167" font-size="11.5">Neural Network</text>
+
+        <!-- P3 -->
+        <rect x="436" y="94" width="160" height="86" rx="3" fill="none" stroke="currentColor" stroke-width="1.3"/>
+        <text x="448" y="116" font-size="10.5" font-family="IBM Plex Mono, monospace" opacity=".62">PERSON 3</text>
+        <text x="448" y="138" font-size="13.5" font-weight="600">Fix the network</text>
+        <text x="448" y="157" font-size="11.5" opacity=".72">class weights,</text>
+        <text x="448" y="172" font-size="11.5" opacity=".72">early stopping</text>
+
+        <!-- P4 -->
+        <rect x="650" y="30" width="278" height="170" rx="3" fill="none" class="hl-s" stroke-width="2.2"/>
+        <text x="666" y="52" font-size="10.5" font-family="IBM Plex Mono, monospace" class="hl-f" font-weight="600">PERSON 4 &#8212; YOU</text>
+        <text x="666" y="76" font-size="13.5" font-weight="600">Judge all five, pick one</text>
+        <text x="666" y="99" font-size="11.5" opacity=".78">&#183; score every model on the 200 unseen rows</text>
+        <text x="666" y="117" font-size="11.5" opacity=".78">&#183; say which is best, and why</text>
+        <text x="666" y="135" font-size="11.5" opacity=".78">&#183; find what drives credit risk</text>
+        <text x="666" y="153" font-size="11.5" opacity=".78">&#183; visualise the trained weights</text>
+        <text x="666" y="171" font-size="11.5" opacity=".78">&#183; test it on brand-new applicants</text>
+
+        <!-- arrows -->
+        <line x1="160" y1="115" x2="205" y2="115" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+        <text x="182" y="107" font-size="9.5" text-anchor="middle" opacity=".6">clean data</text>
+
+        <line x1="384" y1="137" x2="430" y2="137" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+        <text x="407" y="129" font-size="9.5" text-anchor="middle" opacity=".6">the NN</text>
+
+        <line x1="598" y1="137" x2="644" y2="137" class="hl-s hl-f" stroke-width="1.6" marker-end="url(#ar)"/>
+        <text x="621" y="129" font-size="9.5" text-anchor="middle" class="hl-f">tuned NN</text>
+
+        <path d="M384 90 C 415 90, 415 70, 460 70 L 644 70" fill="none" class="hl-s hl-f" stroke-width="1.6" marker-end="url(#ar)"/>
+        <text x="530" y="63" font-size="9.5" text-anchor="middle" class="hl-f">LogReg + Forest + baseline NN</text>
+
+        <text x="470" y="228" font-size="11" opacity=".62" font-style="italic">Four models arrive at your desk. Three from Person 2, one from Person 3.</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>The project as a pipeline. Everything upstream of you produces models; your
+    job is the part that decides which of them the bank should actually use.</figcaption>
+  </figure>
+</section>
+
+<!-- ================================================================ 2 -->
+<section id="s2">
+  <div class="sechead"><span class="secnum">02</span>
+    <h2 class="sect">The data</h2></div>
+  <div class="col">
+    <p>The dataset is the <strong>UCI Statlog German Credit Data</strong> &#8212; 1,000 loan
+    applications from a German bank, collected in the 1990s. It's one of the standard
+    teaching datasets for exactly this problem.</p>
+
+    <h3>What one row looks like</h3>
+    <p>Each row is one applicant. Originally there are <strong>20 columns describing them</strong>
+    plus <strong>one column with the answer</strong>:</p>
+
+    <div class="tw">
+    <table>
+      <thead><tr><th>Column</th><th>What it means</th><th>Example</th></tr></thead>
+      <tbody>
+        <tr><td><code>Duration_of_Credit_monthly</code></td><td>How many months the loan runs for</td><td class="n">24</td></tr>
+        <tr><td><code>Credit_Amount</code></td><td>How much money, in Deutsche Marks</td><td class="n">4,000</td></tr>
+        <tr><td><code>Age_years</code></td><td>Applicant's age</td><td class="n">40</td></tr>
+        <tr><td><code>Account_Balance</code></td><td>State of their checking account &#8212; a code from 1 to 4</td><td class="n">1</td></tr>
+        <tr><td><code>Purpose</code></td><td>What the loan is for &#8212; car, furniture, education&#8230;</td><td class="n">2</td></tr>
+        <tr><td><code>Value_Savings_Stocks</code></td><td>How much they have saved</td><td class="n">3</td></tr>
+        <tr><td>&#8230;15 more</td><td>Employment length, guarantors, housing, job type&#8230;</td><td class="n"></td></tr>
+        <tr class="hero"><td><code>Creditability</code></td><td><strong>The answer.</strong> 1 = paid back fine, 0 = defaulted</td><td class="n">1</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p>The 20 describing columns are called <em class="term">features</em>. The answer
+    column is the <em class="term">target</em> or <em class="term">label</em>.</p>
+
+    <h3>The imbalance &#8212; this matters enormously</h3>
+    <p>Of the 1,000 applicants:</p>
+    <ul>
+      <li><strong>700 are good credit</strong> (label 1) &#8212; they paid back</li>
+      <li><strong>300 are bad credit</strong> (label 0) &#8212; they defaulted</li>
+    </ul>
+    <p>That 70/30 split is called <em class="term">class imbalance</em>, and almost every
+    interesting decision in this project traces back to it. Hold onto it &#8212; it comes back
+    in section 05 and dominates section 07.</p>
+
+    <h3>Train and test</h3>
+    <p>The 1,000 rows get split: <strong>800 for training, 200 for testing</strong>.</p>
+
+    <div class="box plain">
+      <span class="lab">Why split at all</span>
+      <p>If you test a model on the same data it learned from, you're not measuring
+      whether it understands credit risk &#8212; you're measuring whether it can memorise.
+      A model with enough capacity can memorise all 1,000 rows perfectly and still be
+      useless on someone new.</p>
+      <p>So we hide 200 rows from it entirely. Those 200 are the <em class="term">test
+      set</em>, and they simulate &ldquo;applicants the bank has never seen.&rdquo;
+      <strong>Every single number in your part of the project comes from those 200 rows.</strong></p>
+    </div>
+
+    <p>In the test set specifically: <strong>140 good, 60 bad</strong>. Memorise those two
+    numbers &#8212; every count you'll quote is out of 140 or out of 60.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 3 -->
+<section id="s3">
+  <div class="sechead"><span class="secnum">03</span>
+    <h2 class="sect">Person 1 &#8212; turning applications into numbers</h2></div>
+  <div class="col">
+    <p>Models do arithmetic. They cannot read the word &ldquo;car.&rdquo; So the raw
+    application forms have to be converted into pure numbers first. That's preprocessing,
+    and it did three things.</p>
+
+    <h3>1. Check for missing values</h3>
+    <p>There weren't any. Lucky &#8212; real datasets usually need gaps filled in or rows dropped.</p>
+
+    <h3>2. One-hot encoding</h3>
+    <p>Take <code>Purpose</code>. It's coded 1 = car, 2 = furniture, 3 = radio/TV, and so on.
+    Those numbers look like quantities but they aren't &#8212; radio/TV isn't &ldquo;three times&rdquo;
+    a car. If you feed them in as-is, the model assumes an ordering that doesn't exist.</p>
+
+    <p>The fix is to replace one column of codes with one yes/no column per category:</p>
+
+<pre><code>BEFORE                  AFTER
+Purpose                 Purpose_1  Purpose_2  Purpose_3  ...
+   2          &#8594;             0          1          0
+   1          &#8594;             1          0          0
+   3          &#8594;             0          0          1</code></pre>
+
+    <p>Do that for every categorical column and the 20 original columns balloon into
+    <strong>48 columns</strong>: 7 genuinely numeric ones, plus 41 yes/no indicators.</p>
+
+    <div class="box">
+      <span class="lab">The detail they might ask about</span>
+      <p>Person 1 used <code>drop_first=True</code>, which throws away one category per
+      variable. <code>Account_Balance</code> has 4 categories but only
+      <code>Account_Balance_2</code>, <code>_3</code> and <code>_4</code> exist as columns.</p>
+      <p>Why: if you keep all four, they always add up to exactly 1, which makes them
+      mathematically redundant and breaks linear models. The dropped category becomes the
+      <em class="term">reference level</em> &#8212; it's represented by all the others being 0.
+      This is called avoiding the <em class="term">dummy variable trap</em>.</p>
+    </div>
+
+    <h3>3. Scaling the numeric columns</h3>
+    <p><code>Credit_Amount</code> runs from 250 to 18,424. <code>Age_years</code> runs from
+    19 to 75. To a neural network those look wildly different in importance purely because
+    of their size &#8212; the big numbers produce big gradients and drown out everything else.</p>
+
+    <p><em class="term">StandardScaler</em> fixes it: for each column, subtract the average
+    and divide by the standard deviation.</p>
+
+<pre><code>scaled_value = (raw_value &#8722; mean) / standard_deviation</code></pre>
+
+    <p>After that, every numeric column has mean 0 and standard deviation 1. A value of
+    <code>+1.5</code> means &ldquo;one and a half standard deviations above average.&rdquo;
+    An age of 40 becomes <code>0.393</code>; a credit amount of 4,000 becomes <code>0.258</code>.
+    Now they're on equal footing.</p>
+
+    <div class="box warn">
+      <span class="lab">Remember this for later</span>
+      <p>The fitted scaler was never saved to a file. That becomes a real problem in
+      section 11, and solving it is one of the more interesting things in your part.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 4 -->
+<section id="s4">
+  <div class="sechead"><span class="secnum">04</span>
+    <h2 class="sect">Person 2 &#8212; the three models</h2></div>
+  <div class="col">
+    <p>Three different approaches, all doing the same job: read 48 numbers, output a
+    probability that this applicant is good credit.</p>
+
+    <h3>Logistic Regression</h3>
+    <p>The simplest of the three. It gives every one of the 48 features a
+    <em class="term">weight</em> &#8212; a number saying how much that feature pushes toward
+    &ldquo;good&rdquo; or &ldquo;bad.&rdquo; Then for each applicant it multiplies each
+    feature by its weight, adds them all up, and squashes the total into a probability
+    between 0 and 1.</p>
+
+<pre><code>score = w&#8321;&#183;feature&#8321; + w&#8322;&#183;feature&#8322; + ... + w&#8324;&#8328;&#183;feature&#8324;&#8328; + bias
+probability = 1 / (1 + e^(&#8722;score))          &#8592; the "sigmoid" squash</code></pre>
+
+    <p>A positive weight pushes toward good credit, a negative weight toward bad. Because
+    it's just one weight per feature, you can read the model directly &#8212; which makes it the
+    most <em class="term">interpretable</em> of the three. Its limitation: it can only draw
+    a straight boundary. It can't learn &ldquo;a big loan is fine <em>if</em> the term is
+    short&rdquo; &#8212; that's an interaction between two features, and one weight each can't
+    express it.</p>
+
+    <h3>Random Forest</h3>
+    <p>A <em class="term">decision tree</em> is a flowchart of yes/no questions:
+    <em>Is the account overdrawn? &#8594; Is the loan over 30 months? &#8594; predict bad.</em>
+    One tree is easy to understand but tends to memorise its training data.</p>
+
+    <p>A <em class="term">Random Forest</em> builds <strong>300 different trees</strong>,
+    each on a random slice of the data and a random subset of the features, then takes a
+    majority vote. The randomness means their individual mistakes are different mistakes,
+    and voting cancels most of them out.</p>
+
+    <p>Forests handle interactions and non-linear patterns naturally. But in this project
+    it was grown to unlimited depth on only 800 rows, so each tree memorised heavily &#8212;
+    which turns out to matter a lot in section 08.</p>
+
+    <h3>Neural Network</h3>
+    <p>The one the project brief actually cares about. Here's its shape:</p>
+  </div>
+
+  <figure>
+    <div class="svgwrap">
+    <svg viewBox="0 0 900 320" role="img" aria-label="Neural network architecture: 48 inputs feed 64 hidden neurons with ReLU, then 32 hidden neurons with ReLU, then one sigmoid output giving probability of good credit; inset shows a single neuron computing a weighted sum plus bias">
+      <defs>
+        <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+        </marker>
+      </defs>
+      <g font-family="IBM Plex Sans, sans-serif" fill="currentColor">
+
+        <!-- layers -->
+        <rect x="14" y="60" width="120" height="88" rx="3" fill="currentColor" opacity=".06"/>
+        <rect x="14" y="60" width="120" height="88" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/>
+        <text x="74" y="90" font-size="21" text-anchor="middle" font-weight="600" font-family="IBM Plex Mono, monospace">48</text>
+        <text x="74" y="110" font-size="11.5" text-anchor="middle">inputs</text>
+        <text x="74" y="128" font-size="10" text-anchor="middle" opacity=".65">the 48 columns</text>
+
+        <rect x="204" y="60" width="120" height="88" rx="3" fill="currentColor" opacity=".06"/>
+        <rect x="204" y="60" width="120" height="88" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/>
+        <text x="264" y="90" font-size="21" text-anchor="middle" font-weight="600" font-family="IBM Plex Mono, monospace">64</text>
+        <text x="264" y="110" font-size="11.5" text-anchor="middle">hidden</text>
+        <text x="264" y="128" font-size="10" text-anchor="middle" opacity=".65">ReLU</text>
+
+        <rect x="394" y="60" width="120" height="88" rx="3" fill="currentColor" opacity=".06"/>
+        <rect x="394" y="60" width="120" height="88" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/>
+        <text x="454" y="90" font-size="21" text-anchor="middle" font-weight="600" font-family="IBM Plex Mono, monospace">32</text>
+        <text x="454" y="110" font-size="11.5" text-anchor="middle">hidden</text>
+        <text x="454" y="128" font-size="10" text-anchor="middle" opacity=".65">ReLU</text>
+
+        <rect x="584" y="60" width="120" height="88" rx="3" class="hl-f" opacity=".1"/>
+        <rect x="584" y="60" width="120" height="88" rx="3" fill="none" class="hl-s" stroke-width="1.8"/>
+        <text x="644" y="90" font-size="21" text-anchor="middle" font-weight="600" font-family="IBM Plex Mono, monospace" class="hl-f">1</text>
+        <text x="644" y="110" font-size="11.5" text-anchor="middle" class="hl-f">output</text>
+        <text x="644" y="128" font-size="10" text-anchor="middle" class="hl-f">sigmoid</text>
+
+        <line x1="136" y1="104" x2="200" y2="104" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar2)"/>
+        <line x1="326" y1="104" x2="390" y2="104" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar2)"/>
+        <line x1="516" y1="104" x2="580" y2="104" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar2)"/>
+        <line x1="706" y1="104" x2="770" y2="104" class="hl-s hl-f" stroke-width="1.4" marker-end="url(#ar2)"/>
+        <text x="800" y="100" font-size="12" text-anchor="middle" class="hl-f" font-weight="600">0.79</text>
+        <text x="800" y="117" font-size="9.5" text-anchor="middle" class="hl-f">P(good)</text>
+
+        <text x="170" y="97" font-size="9" text-anchor="middle" opacity=".55">3,072 w</text>
+        <text x="358" y="97" font-size="9" text-anchor="middle" opacity=".55">2,048 w</text>
+        <text x="548" y="97" font-size="9" text-anchor="middle" opacity=".55">32 w</text>
+
+        <!-- inset: one neuron -->
+        <line x1="14" y1="188" x2="886" y2="188" stroke="currentColor" stroke-width="1" opacity=".2"/>
+        <text x="14" y="214" font-size="10.5" font-family="IBM Plex Mono, monospace" opacity=".62">WHAT ONE HIDDEN NEURON DOES</text>
+
+        <circle cx="120" cy="264" r="6" fill="currentColor" opacity=".45"/>
+        <circle cx="120" cy="288" r="6" fill="currentColor" opacity=".45"/>
+        <circle cx="120" cy="240" r="6" fill="currentColor" opacity=".45"/>
+        <text x="88" y="244" font-size="11" text-anchor="end">age</text>
+        <text x="88" y="268" font-size="11" text-anchor="end">amount</text>
+        <text x="88" y="292" font-size="11" text-anchor="end">&#8230;</text>
+
+        <line x1="128" y1="240" x2="204" y2="262" stroke="currentColor" stroke-width="1" opacity=".5"/>
+        <line x1="128" y1="264" x2="204" y2="264" stroke="currentColor" stroke-width="1" opacity=".5"/>
+        <line x1="128" y1="288" x2="204" y2="266" stroke="currentColor" stroke-width="1" opacity=".5"/>
+        <text x="166" y="238" font-size="9.5" text-anchor="middle" opacity=".6">&#215; w&#8321;</text>
+        <text x="166" y="258" font-size="9.5" text-anchor="middle" opacity=".6">&#215; w&#8322;</text>
+        <text x="166" y="292" font-size="9.5" text-anchor="middle" opacity=".6">&#215; w&#8323;</text>
+
+        <circle cx="222" cy="264" r="18" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <text x="222" y="269" font-size="14" text-anchor="middle">&#931;</text>
+        <text x="222" y="300" font-size="9.5" text-anchor="middle" opacity=".6">+ bias</text>
+
+        <line x1="242" y1="264" x2="288" y2="264" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar2)"/>
+        <rect x="294" y="242" width="106" height="44" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/>
+        <text x="347" y="262" font-size="12" text-anchor="middle" font-weight="600">ReLU</text>
+        <text x="347" y="278" font-size="10" text-anchor="middle" opacity=".65">negatives &#8594; 0</text>
+
+        <line x1="402" y1="264" x2="448" y2="264" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar2)"/>
+        <text x="462" y="268" font-size="11.5">passed to the next layer</text>
+
+        <text x="640" y="244" font-size="11.5" opacity=".8">Training = nudging all 5,152 weights</text>
+        <text x="640" y="262" font-size="11.5" opacity=".8">and biases, over and over, until the</text>
+        <text x="640" y="280" font-size="11.5" opacity=".8">output matches the known answers.</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>The network is 48 &#8594; 64 &#8594; 32 &#8594; 1. Every arrow between layers is a weight,
+    and there are 5,152 of them. A neuron multiplies its inputs by its weights, adds a bias,
+    and passes the result through ReLU. The final sigmoid turns the last number into a probability.</figcaption>
+  </figure>
+
+  <div class="col">
+    <h4>The three pieces of vocabulary</h4>
+    <p><strong>Weight</strong> &#8212; a number on a connection, saying how strongly one neuron's
+    output feeds the next. Learned during training.</p>
+    <p><strong>Bias</strong> &#8212; one extra number added per neuron, letting it shift its
+    output up or down independently of the inputs. Also learned.</p>
+    <p><strong>Activation function</strong> &#8212; a squash applied after the sum.
+    <em class="term">ReLU</em> means &ldquo;if negative, output 0; otherwise pass through
+    unchanged.&rdquo; Without it the whole network would collapse into one big linear
+    equation and be no better than Logistic Regression.
+    <em class="term">Sigmoid</em> at the very end squashes anything into the 0&#8211;1 range,
+    so it can be read as a probability.</p>
+
+    <h4>How training works</h4>
+    <p>All 5,152 weights start as small random numbers, so the network's first predictions
+    are nonsense. Then, repeatedly:</p>
+    <ol>
+      <li>Push a batch of 32 applicants through, get predictions</li>
+      <li>Compare to the real answers &#8212; the gap is the <em class="term">loss</em></li>
+      <li>Work out which direction to nudge every weight to shrink that gap</li>
+      <li>Nudge them slightly. How far is the <em class="term">learning rate</em></li>
+    </ol>
+    <p>One full pass through all 800 training rows is one <em class="term">epoch</em>.
+    Person 2 ran 50 epochs.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 5 -->
+<section id="s5">
+  <div class="sechead"><span class="secnum">05</span>
+    <h2 class="sect">Person 3 &#8212; fixing the imbalance</h2></div>
+  <div class="col">
+    <p>Project 4 was assigned three specific modifications to apply to the neural network.
+    Person 3 implemented one of them properly, plus some hyperparameter tuning.</p>
+
+    <h3>The problem being fixed</h3>
+    <p>Training data is 70% good credit. The network is rewarded for getting predictions
+    right, and it quickly discovers a cheap trick: <strong>lean toward saying
+    &ldquo;good&rdquo; for everyone.</strong> That's right 70% of the time for free. It
+    never learns what a defaulter looks like, because ignoring them barely costs anything.</p>
+
+    <h3>The fix: class weights</h3>
+    <p><code>class_weight="balanced"</code> makes mistakes on the rare class more expensive:</p>
+
+<pre><code>weight for a class = total samples / (number of classes &#215; samples in that class)
+
+bad credit  = 800 / (2 &#215; 240) = 1.67
+good credit = 800 / (2 &#215; 560) = 0.71</code></pre>
+
+    <p>Now misclassifying a defaulter contributes <strong>1.67 / 0.71 &#8776; 2.3&#215; more</strong>
+    to the loss than misclassifying a good applicant. The cheap trick stops being cheap,
+    and the optimiser is forced to actually learn the minority class.</p>
+
+    <h3>Early stopping, and what overfitting is</h3>
+    <div class="box plain">
+      <span class="lab">In plain words</span>
+      <p><em class="term">Overfitting</em> is memorising instead of learning. Train long
+      enough and the network starts picking up on quirks specific to those 800 people &#8212;
+      noise, not pattern. It gets better and better on the training data while getting
+      <em>worse</em> on anything new. Like memorising past exam papers word for word
+      instead of understanding the subject.</p>
+    </div>
+
+    <p>To detect it, 20% of the training data is held back as a
+    <em class="term">validation set</em>. After each epoch the network is checked against
+    it. While validation loss keeps falling, real learning is happening. When it starts
+    rising, memorisation has begun.</p>
+
+    <p><code>EarlyStopping(patience=5, restore_best_weights=True)</code> watches for this.
+    If validation loss hasn't improved for 5 straight epochs, it stops training and rolls
+    back to the best epoch. Person 3's model stopped around epoch 34 rather than running
+    the full 50.</p>
+
+    <h3>Hyperparameter tuning</h3>
+    <p><em class="term">Hyperparameters</em> are the settings you choose before training,
+    as opposed to weights, which the model learns. Person 3 tried several:</p>
+
+    <div class="tw">
+    <table>
+      <thead><tr><th>Setting</th><th>Tried</th><th>Chosen</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Learning rate</td><td>0.001, 0.0005, 0.0001</td><td class="win">0.0005</td>
+            <td>0.001 overshoots; 0.0001 is so slow it stops before converging (72% accuracy)</td></tr>
+        <tr><td>Batch size</td><td>16, 32, 64</td><td class="win">32</td>
+            <td>Best balance of stability and speed</td></tr>
+        <tr><td>Epochs</td><td>up to 50</td><td class="win">~34</td>
+            <td>Decided automatically by early stopping</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="box warn">
+      <span class="lab">One modification is still missing</span>
+      <p>The brief assigns <strong>three</strong>: class weights, <strong>weight
+      initialization</strong>, and <strong>saving best weights with callbacks</strong>.
+      Person 3 has now done the first two &#8212; HeNormal initialization was added, and it
+      appears as a fifth model everywhere in your results. Only <strong>ModelCheckpoint</strong>
+      is outstanding. Section 12 covers what to say about it.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 6 -->
+<section id="s6">
+  <div class="sechead"><span class="secnum">06</span>
+    <h2 class="sect">Your part begins &#8212; the confusion matrix</h2></div>
+  <div class="col">
+    <p>Four trained models land on your desk. Your job is to judge them and pick one.
+    Everything starts here, with a 2&#215;2 table that is the foundation of every metric you'll
+    quote.</p>
+
+    <p>Run all 200 test applicants through a model. For each one you have the model's guess
+    and the truth. Cross-tabulate them and you get four numbers.</p>
+  </div>
+
+  <figure>
+    <div class="svgwrap">
+    <svg viewBox="0 0 820 330" role="img" aria-label="Confusion matrix for the tuned neural network: 46 bad applicants correctly declined, 14 bad applicants wrongly approved which is the costly error, 28 good applicants wrongly declined, 112 good applicants correctly approved">
+      <g font-family="IBM Plex Sans, sans-serif" fill="currentColor">
+        <text x="300" y="34" font-size="11" font-family="IBM Plex Mono, monospace" opacity=".62" text-anchor="middle">WHAT THE MODEL PREDICTED</text>
+        <text x="222" y="58" font-size="12.5" text-anchor="middle">&ldquo;Bad &#8212; decline&rdquo;</text>
+        <text x="398" y="58" font-size="12.5" text-anchor="middle">&ldquo;Good &#8212; approve&rdquo;</text>
+
+        <text x="30" y="140" font-size="11" font-family="IBM Plex Mono, monospace" opacity=".62"
+              transform="rotate(-90 30 175)" text-anchor="middle">THE TRUTH</text>
+
+        <text x="128" y="118" font-size="12.5" text-anchor="end">Really bad</text>
+        <text x="128" y="136" font-size="10.5" text-anchor="end" opacity=".6">60 people</text>
+        <text x="128" y="222" font-size="12.5" text-anchor="end">Really good</text>
+        <text x="128" y="240" font-size="10.5" text-anchor="end" opacity=".6">140 people</text>
+
+        <!-- cells -->
+        <rect x="144" y="76" width="156" height="88" rx="3" class="gd-f" opacity=".13"/>
+        <rect x="144" y="76" width="156" height="88" rx="3" fill="none" stroke="currentColor" stroke-width="1"/>
+        <text x="222" y="112" font-size="26" text-anchor="middle" font-weight="600" font-family="IBM Plex Mono, monospace">46</text>
+        <text x="222" y="132" font-size="11" text-anchor="middle">Caught a defaulter</text>
+        <text x="222" y="149" font-size="10" text-anchor="middle" opacity=".62">true negative</text>
+
+        <rect x="308" y="76" width="180" height="88" rx="3" class="rk-f" opacity=".15"/>
+        <rect x="308" y="76" width="180" height="88" rx="3" fill="none" class="rk-s" stroke-width="2.2"/>
+        <text x="398" y="112" font-size="26" text-anchor="middle" font-weight="600" font-family="IBM Plex Mono, monospace">14</text>
+        <text x="398" y="132" font-size="11" text-anchor="middle" font-weight="600">Loan defaults</text>
+        <text x="398" y="149" font-size="10" text-anchor="middle" opacity=".62">false positive</text>
+
+        <rect x="144" y="180" width="156" height="88" rx="3" class="wn-f" opacity=".13"/>
+        <rect x="144" y="180" width="156" height="88" rx="3" fill="none" stroke="currentColor" stroke-width="1"/>
+        <text x="222" y="216" font-size="26" text-anchor="middle" font-weight="600" font-family="IBM Plex Mono, monospace">28</text>
+        <text x="222" y="236" font-size="11" text-anchor="middle">Lost a customer</text>
+        <text x="222" y="253" font-size="10" text-anchor="middle" opacity=".62">false negative</text>
+
+        <rect x="308" y="180" width="180" height="88" rx="3" class="gd-f" opacity=".13"/>
+        <rect x="308" y="180" width="180" height="88" rx="3" fill="none" stroke="currentColor" stroke-width="1"/>
+        <text x="398" y="216" font-size="26" text-anchor="middle" font-weight="600" font-family="IBM Plex Mono, monospace">112</text>
+        <text x="398" y="236" font-size="11" text-anchor="middle">Good loan made</text>
+        <text x="398" y="253" font-size="10" text-anchor="middle" opacity=".62">true positive</text>
+
+        <!-- side notes -->
+        <line x1="522" y1="76" x2="522" y2="268" stroke="currentColor" stroke-width="1" opacity=".2"/>
+        <text x="546" y="96" font-size="11.5" font-weight="600" class="rk-f">The expensive box</text>
+        <text x="546" y="116" font-size="11.5" opacity=".8">14 people the bank lent to</text>
+        <text x="546" y="133" font-size="11.5" opacity=".8">who never paid back.</text>
+        <text x="546" y="150" font-size="11.5" opacity=".8">The bank loses the principal.</text>
+
+        <text x="546" y="196" font-size="11.5" font-weight="600" class="wn-f">The cheap mistake</text>
+        <text x="546" y="216" font-size="11.5" opacity=".8">28 reliable people turned</text>
+        <text x="546" y="233" font-size="11.5" opacity=".8">away. The bank loses only</text>
+        <text x="546" y="250" font-size="11.5" opacity=".8">the interest it would've made.</text>
+
+        <text x="144" y="302" font-size="11.5" opacity=".72" font-style="italic">These two mistakes are not the same size &#8212; and that single fact drives your whole argument.</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>The tuned neural network's confusion matrix on the 200 test applicants.
+    Each of the four cells has a plain-English meaning in loan terms.</figcaption>
+  </figure>
+
+  <div class="col">
+    <div class="box say">
+      <span class="lab">Say this in the discussion</span>
+      <p>&ldquo;The two errors a credit model can make aren't equally expensive. Rejecting
+      a good applicant costs the bank the interest it would have earned. Approving a bad
+      one costs the principal. So we can't treat them as interchangeable &#8212; and accuracy does
+      exactly that.&rdquo;</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 7 -->
+<section id="s7">
+  <div class="sechead"><span class="secnum">07</span>
+    <h2 class="sect">Your part &#8212; the metrics, built up from scratch</h2></div>
+  <div class="col">
+    <p>Every metric in your report is arithmetic on those four numbers. Here they are in
+    order, each one fixing a flaw in the one before.</p>
+
+    <h3>Accuracy &#8212; and why it lies</h3>
+<pre><code>accuracy = (46 + 112) / 200 = 0.79     "how often were we right?"</code></pre>
+    <p>Simple and useless here. Remember: 70% of applicants are good. A model that
+    approves <em>literally everyone</em> scores <strong>70% accuracy and catches zero
+    defaulters</strong>. Accuracy cannot tell that model apart from a good one, because
+    it counts both kinds of error the same.</p>
+
+    <h3>Recall &#8212; the one that matters</h3>
+<pre><code>recall on bad credit = 46 / 60 = 0.767   "of all real defaulters, how many did we catch?"</code></pre>
+    <p>Denominator is the 60 people who genuinely defaulted. This is the metric your
+    entire model choice rests on. It's also called <em class="term">sensitivity</em>.</p>
+
+    <h3>Precision &#8212; the other side</h3>
+<pre><code>precision on bad credit = 46 / (46 + 28) = 0.622   "when we said 'risky', were we right?"</code></pre>
+    <p>Denominator is everyone we <em>flagged</em>. Precision and recall pull against each
+    other: flag everybody and recall hits 100% while precision collapses. Flag only your
+    single most certain case and precision is perfect while recall is nearly zero.</p>
+
+    <h3>F1 &#8212; one number combining both</h3>
+<pre><code>F1 = 2 &#215; (precision &#215; recall) / (precision + recall) = 0.687</code></pre>
+    <p>The <em class="term">harmonic mean</em>, which punishes imbalance &#8212; you can't score
+    well by maxing one and abandoning the other.</p>
+
+    <h3>Balanced accuracy</h3>
+    <p>The average of recall on each class taken separately, so the 140 good applicants
+    can't drown out the 60 bad ones. The all-approve model scores 0.50 here instead of 0.70,
+    which is the honest verdict.</p>
+
+    <h3>The threshold &#8212; and why probabilities matter</h3>
+    <p>Models don't output &ldquo;good&rdquo; or &ldquo;bad.&rdquo; They output a number
+    between 0 and 1, like 0.79. Turning that into a decision needs a cut-off:</p>
+<pre><code>if P(good) >= 0.50  &#8594;  APPROVE      else  &#8594;  DECLINE</code></pre>
+    <p>0.50 is a <em>convention</em>, not a law. Raise it to 0.60 and you decline more
+    people: you catch more defaulters but reject more good customers too. Your threshold
+    chart (figure 05) maps that trade-off across every possible cut-off.</p>
+
+    <h3>ROC-AUC &#8212; grading the ranking, not the cut-off</h3>
+    <p>Every metric so far depends on where you put the threshold. ROC-AUC doesn't.</p>
+    <div class="box plain">
+      <span class="lab">The one-sentence definition</span>
+      <p>Pick one good applicant and one bad applicant at random. <strong>ROC-AUC is the
+      probability that the model gave the good one a higher score than the bad one.</strong>
+      0.5 means it's guessing. 1.0 is perfect. Our best is 0.850.</p>
+    </div>
+    <p>It measures whether the model <em>ranks</em> people correctly, separately from
+    where you draw the line. Useful because ranking is the model's real skill; the
+    threshold is a business decision layered on top.</p>
+
+    <h3>The PR curve &#8212; more honest on imbalanced data</h3>
+    <p>ROC can flatter a model here because the false-positive rate is divided by 140.
+    The precision&#8211;recall curve for the bad-credit class shows the trade-off that actually
+    matters, and its &ldquo;no skill&rdquo; baseline is 0.30 &#8212; the share of bad credit in
+    the test set.</p>
+
+    <h3>All of it in one table</h3>
+    <div class="tw">
+    <table>
+      <thead><tr><th>Model</th><th class="n">Accuracy</th><th class="n">Recall (bad)</th>
+        <th class="n">Precision (bad)</th><th class="n">F1 (bad)</th><th class="n">ROC-AUC</th>
+        <th class="n">Bad loans approved</th></tr></thead>
+      <tbody>
+        <tr><td>Logistic Regression</td><td class="n win">0.800</td><td class="n">0.583</td>
+            <td class="n">0.700</td><td class="n">0.636</td><td class="n">0.835</td><td class="n">25</td></tr>
+        <tr><td>Random Forest</td><td class="n">0.790</td><td class="n lose">0.417</td>
+            <td class="n win">0.781</td><td class="n">0.543</td><td class="n">0.817</td><td class="n lose">35</td></tr>
+        <tr><td>Neural Network &#8212; baseline</td><td class="n lose">0.745</td><td class="n">0.550</td>
+            <td class="n lose">0.579</td><td class="n">0.564</td><td class="n lose">0.763</td><td class="n">27</td></tr>
+        <tr><td>Neural Network &#8212; HeNormal init</td><td class="n">0.785</td><td class="n">0.733</td>
+            <td class="n">0.620</td><td class="n">0.672</td><td class="n">0.839</td><td class="n">16</td></tr>
+        <tr class="hero"><td>Neural Network &#8212; tuned</td><td class="n">0.790</td><td class="n">0.767</td>
+            <td class="n">0.622</td><td class="n">0.687</td><td class="n">0.850</td><td class="n">14</td></tr>
+      </tbody>
+      <caption>All five models on the same 200 test applicants. Green = best in column, red = worst.</caption>
+    </table>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 8 -->
+<section id="s8">
+  <div class="sechead"><span class="secnum">08</span>
+    <h2 class="sect">Your part &#8212; choosing the model, honestly</h2></div>
+  <div class="col">
+    <p>This is where most of your marks are, and where there's a subtlety worth getting right.</p>
+
+    <h3>First, a problem with the table above</h3>
+    <p>Person 3's code never set a <em class="term">random seed</em>. Neural networks start
+    from random weights, so <strong>every training run produces a slightly different
+    model</strong>. That means 0.790 and 0.850 aren't properties of the configuration &#8212;
+    they're one roll of the dice.</p>
+
+    <p>So we retrained the exact same setup <strong>15 times</strong> with 15 different
+    seeds:</p>
+
+    <div class="tw">
+    <table>
+      <thead><tr><th>Metric</th><th class="n">Mean</th><th class="n">Worst</th><th class="n">Best</th>
+        <th class="n">Person 3's saved run</th><th class="n">Logistic Regression</th></tr></thead>
+      <tbody>
+        <tr><td>Accuracy</td><td class="n">0.758</td><td class="n">0.740</td><td class="n">0.775</td>
+            <td class="n">0.790</td><td class="n win">0.800</td></tr>
+        <tr class="hero"><td>Recall (bad credit)</td><td class="n">0.744</td><td class="n">0.700</td><td class="n">0.800</td>
+            <td class="n">0.767</td><td class="n lose">0.583</td></tr>
+        <tr><td>ROC-AUC</td><td class="n">0.832</td><td class="n">0.820</td><td class="n">0.854</td>
+            <td class="n">0.850</td><td class="n">0.835</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p>Read that carefully, because it changes the argument:</p>
+    <ul>
+      <li><strong>Accuracy:</strong> Logistic Regression's 0.800 beats <em>all fifteen</em>
+      retrains. It genuinely is the more accurate model.</li>
+      <li><strong>ROC-AUC:</strong> LogReg's 0.835 sits right in the middle of the network's
+      0.820&#8211;0.854 range. That's a tie, not a win.</li>
+      <li><strong>Recall on bad credit:</strong> the network's <em>worst</em> run catches
+      70%. LogReg catches 58%. The two ranges don't overlap at all.</li>
+    </ul>
+
+    <div class="box warn">
+      <span class="lab">Don't claim this</span>
+      <p>Do <strong>not</strong> say the tuned network has the best ROC-AUC. That 0.8498
+      was a lucky run; the average is 0.832 against LogReg's 0.835. If an examiner probes
+      it, the claim collapses &#8212; and you'd have staked your model choice on it.</p>
+    </div>
+
+    <h3>The argument that actually holds</h3>
+    <div class="box say">
+      <span class="lab">Say this in the discussion</span>
+      <p>&ldquo;We chose the tuned neural network because it catches far more defaulters &#8212;
+      46 of 60 against Logistic Regression's 35. I checked that wasn't a fluke by
+      retraining under 15 random seeds, and the worst run still caught 70%, so the gap
+      never closed. Accuracy does favour Logistic Regression, 0.800 against a 0.740&#8211;0.775
+      range, and their ROC-AUCs are indistinguishable once you account for that variance.
+      So the choice rests on recall for the minority class &#8212; which is the right objective
+      for credit risk, because approving a defaulter costs the principal while turning
+      away a good customer costs only the interest.&rdquo;</p>
+    </div>
+
+    <p>Choosing on one metric isn't cherry-picking here, and it's worth saying why: the
+    cost asymmetry in lending fixes the metric <em>before</em> you look at any model. The
+    fact that your chosen model <em>loses</em> on accuracy is evidence you picked the
+    objective on principle rather than to flatter a result.</p>
+
+    <h3>Why each model behaves as it does</h3>
+    <p><strong>Random Forest is the worst performer on what matters</strong> &#8212; 0.417 recall,
+    35 defaulters approved. Grown to unlimited depth on 800 rows with no class weighting,
+    each tree memorises, and a majority vote of memorising trees falls back on the majority
+    class. Its high precision (0.781) says that when it <em>does</em> flag someone it's
+    usually right; it just flags far too few.</p>
+
+    <p><strong>The baseline network is worst overall</strong> &#8212; lowest accuracy (0.745) and
+    lowest ROC-AUC (0.763). It ignored the imbalance and trained a fixed 50 epochs with no
+    early stopping. Section 10 shows that overfitting directly in its weights.</p>
+
+    <p><strong>Logistic Regression does surprisingly well</strong>, which tells you the
+    boundary in this data is close to linear &#8212; genuinely useful information. It's stable on
+    only 800 rows and fully interpretable. Its blind spot shows up in the next section.</p>
+
+    <p><strong>The tuned network wins on recall</strong> because Person 3's class weights
+    attack exactly the problem the other three share.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 9 -->
+<section id="s9">
+  <div class="sechead"><span class="secnum">09</span>
+    <h2 class="sect">Your part &#8212; what actually drives credit risk</h2></div>
+  <div class="col">
+    <p><em class="term">Feature importance</em> asks: of the 48 columns, which ones is the
+    model really using? You computed it three different ways, because each method has a
+    known blind spot and agreement between them is worth more than any one alone.</p>
+
+    <div class="tw">
+    <table>
+      <thead><tr><th>Method</th><th>Model</th><th>How it works</th><th>Its bias</th></tr></thead>
+      <tbody>
+        <tr><td>Impurity decrease</td><td>Random Forest</td>
+            <td>How much each feature reduced disorder across all 300 trees' splits</td>
+            <td>Favours continuous features with many possible split points</td></tr>
+        <tr><td>Coefficients</td><td>Logistic Regression</td>
+            <td>The learned weight per feature. <strong>Signed</strong> &#8212; shows direction too</td>
+            <td>Assumes a linear effect; only comparable because Person 1 scaled the numerics</td></tr>
+        <tr><td>Permutation</td><td>Tuned network</td>
+            <td>Shuffle one column randomly, see how much ROC-AUC drops. Big drop = important</td>
+            <td>Splits credit between correlated features</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h3>What they agree on</h3>
+    <p><code>Account_Balance_4</code> is ranked <strong>#1 by two of the three methods</strong>
+    and #4 by the other. It's the strongest single predictor in the dataset.</p>
+
+    <div class="box plain">
+      <span class="lab">The finding that looks wrong but isn't</span>
+      <p>Category 4 of <code>Account_Balance</code> means <strong>&ldquo;no checking
+      account at this bank&rdquo;</strong> &#8212; and its coefficient is strongly
+      <em>positive</em>, meaning it predicts <strong>good</strong> credit.</p>
+      <p>That seems backwards until you see what it's being compared against. Category 1 is
+      <strong>&ldquo;checking account with a negative balance.&rdquo;</strong> So the
+      contrast isn't <em>account versus no account</em> &#8212; it's <em>visibly overdrawn with
+      us</em> versus <em>banks somewhere else</em>. Someone who banks elsewhere is showing
+      no distress signal at all. Someone overdrawn with us is.</p>
+    </div>
+
+    <p>The other consistently high-ranking features: <strong>loan duration</strong> (longer
+    is riskier &#8212; more time for life to go wrong), <strong>loan amount</strong> (bigger is
+    riskier), <strong>savings</strong>, and <strong>previous repayment history</strong>.
+    All of which is what a human loan officer would look at, which is reassuring.</p>
+
+    <h3>Where they disagree &#8212; the more interesting bit</h3>
+    <p>Logistic Regression ranks <code>Credit_Amount</code> 34th out of 48 and
+    <code>Age_years</code> 42nd. The tree and the network both put them in their top three.</p>
+
+    <p>That gap <em>is</em> the linear model's blind spot showing itself. Loan size doesn't
+    affect risk in a straight line &#8212; a &#8364;10,000 loan is fine over 12 months to a 50-year-old
+    with savings, and dangerous over 60 months to a 23-year-old who's overdrawn. That's an
+    <em class="term">interaction</em>, and Logistic Regression has exactly one number per
+    feature to express it with, so it can't. Trees and networks can.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 10 -->
+<section id="s10">
+  <div class="sechead"><span class="secnum">10</span>
+    <h2 class="sect">Your part &#8212; visualising weights and biases</h2></div>
+  <div class="col">
+    <p>The brief requires visualising the trained weights and biases. Rather than just
+    plotting the tuned model's numbers, you plotted <strong>baseline against tuned</strong>
+    &#8212; which turns a required chart into actual evidence.</p>
+
+    <div class="tw">
+    <table>
+      <thead><tr><th>Layer</th><th class="n">Baseline</th><th class="n">HeNormal</th>
+        <th class="n">Tuned</th><th class="n">Tuned vs baseline</th></tr></thead>
+      <tbody>
+        <tr><td>Dense 1 &nbsp;(48 &#8594; 64)</td><td class="n">0.175</td><td class="n">0.209</td><td class="n">0.143</td><td class="n">&#8722;18%</td></tr>
+        <tr><td>Dense 2 &nbsp;(64 &#8594; 32)</td><td class="n">0.212</td><td class="n">0.181</td><td class="n">0.155</td><td class="n">&#8722;27%</td></tr>
+        <tr class="hero"><td>Output &nbsp;(32 &#8594; 1)</td><td class="n">0.637</td><td class="n">0.312</td><td class="n">0.289</td><td class="n">&#8722;55%</td></tr>
+      </tbody>
+      <caption>Standard deviation of the trained weights &#8212; how spread out they are from zero.</caption>
+    </table>
+    </div>
+
+    <p><strong>The tuned network's weights are smaller at every layer</strong>, and
+    dramatically so at the output. The heatmap (figure 10) shows the same thing visually &#8212;
+    the tuned panel is noticeably paler.</p>
+
+    <h3>Why smaller weights mean less overfitting</h3>
+    <p>The baseline ran a fixed 50 epochs. Gradient descent kept pushing weights further
+    from zero, chasing the last scraps of training accuracy &#8212; <strong>that outward push is
+    what overfitting looks like in the parameters themselves</strong>. The tuned model
+    stopped at epoch 34 when validation loss plateaued, so its weights never grew as far.</p>
+
+    <div class="box say">
+      <span class="lab">Say this in the discussion</span>
+      <p>&ldquo;Early stopping is acting as a regulariser here, not just saving training
+      time. You can see it directly in the parameters &#8212; the output layer's weight spread
+      is 0.637 in the baseline against 0.289 in the tuned model, less than half.&rdquo;</p>
+    </div>
+
+    <h3>The practical consequence</h3>
+    <p>Large output weights push the sigmoid into <em class="term">saturation</em> &#8212; the
+    flat parts at either end where everything gets squashed to essentially 0 or 1. The
+    baseline network outputs exactly <code>1.0000</code> for four of your six test
+    applicants. Its confidence carries no information at all.</p>
+
+    <p>The tuned model spreads its predictions across the range, which is what makes it
+    usable as a <em>risk score</em> rather than a bare yes/no.</p>
+
+    <h3>The biases</h3>
+    <p>Both networks learned a <em>negative</em> output bias &#8212; baseline &#8722;0.081, tuned
+    &#8722;0.047 &#8212; nudging the default prediction toward bad credit. The tuned model needs less
+    of that correction, because <code>class_weight</code> is already handling the imbalance
+    inside the loss function.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 11 -->
+<section id="s11">
+  <div class="sechead"><span class="secnum">11</span>
+    <h2 class="sect">Your part &#8212; six applicants who don't exist</h2></div>
+  <div class="col">
+    <p>The brief requires predictions on unseen examples. The test set is technically
+    unseen, but a stronger demonstration is inventing applicants and checking the model
+    behaves sensibly.</p>
+
+    <h3>The obstacle, and how it was solved</h3>
+    <p>To describe an applicant as &ldquo;40 years old, wants 4,000 DM over 24 months&rdquo;
+    you need to apply Person 1's scaling. But the fitted scaler was never saved. Without
+    the mean and standard deviation of each column, real-world numbers can't be converted
+    into what the model expects.</p>
+
+    <p>It turned out to be recoverable exactly, using two facts:</p>
+    <ol>
+      <li><strong>Every raw value in those 7 columns is a whole number.</strong> So any two
+      applicants differ by a whole number of units &#8212; which means the smallest gap between
+      any two distinct <em>scaled</em> values must be exactly <code>1 &#247; standard
+      deviation</code>. That gives you the standard deviation.</li>
+      <li><strong>Recovered values must land back on whole numbers.</strong> That pins the
+      mean.</li>
+    </ol>
+
+    <p>Verified two ways: every reconstructed value rounds to a whole number within
+    0.00003, and every column's minimum and maximum land exactly on the documented UCI
+    ranges &#8212; age 19&#8211;75, duration 4&#8211;72, amount 250&#8211;18,424. Recovered mean age: 35.542.
+    Recovered mean loan: 3,271 DM.</p>
+
+    <h3>The results</h3>
+    <div class="tw">
+    <table>
+      <thead><tr><th>Applicant</th><th class="n">LogReg</th><th class="n">Forest</th>
+        <th class="n">NN base</th><th class="n">NN tuned</th><th>Decision</th></tr></thead>
+      <tbody>
+        <tr><td><strong>A</strong> &#8212; 52, big savings, small 12-month loan</td>
+            <td class="n">0.996</td><td class="n">0.830</td><td class="n">1.000</td><td class="n">0.994</td><td class="win">APPROVE</td></tr>
+        <tr><td><strong>B</strong> &#8212; 23, overdrawn, 15,000 DM over 60 months</td>
+            <td class="n">0.011</td><td class="n">0.343</td><td class="n">0.000</td><td class="n">0.066</td><td class="lose">DECLINE</td></tr>
+        <tr><td><strong>C</strong> &#8212; 40, no checking account, 4,000 DM</td>
+            <td class="n">0.946</td><td class="n">0.860</td><td class="n">1.000</td><td class="n">0.946</td><td class="win">APPROVE</td></tr>
+        <tr><td><strong>D</strong> &#8212; identical to C, but overdrawn</td>
+            <td class="n">0.797</td><td class="n">0.623</td><td class="n">0.993</td><td class="n">0.819</td><td class="win">APPROVE</td></tr>
+        <tr><td><strong>E</strong> &#8212; deliberately borderline</td>
+            <td class="n">0.469</td><td class="n">0.570</td><td class="n">0.002</td><td class="n">0.501</td><td>marginal</td></tr>
+        <tr><td><strong>F</strong> &#8212; 27, stable, small loan with guarantor</td>
+            <td class="n">0.994</td><td class="n">0.870</td><td class="n">1.000</td><td class="n">0.974</td><td class="win">APPROVE</td></tr>
+      </tbody>
+      <caption>Probability of good credit. Above 0.50 approves.</caption>
+    </table>
+    </div>
+
+    <h3>Three things to point at</h3>
+    <p><strong>C and D are a controlled experiment.</strong> They're identical in all 47
+    other columns &#8212; only <code>Account_Balance</code> changes, from &ldquo;no checking
+    account&rdquo; to &ldquo;overdrawn.&rdquo; Confidence drops from 0.946 to 0.819. That
+    <em>proves</em> section 09's claim about that feature, rather than just asserting it
+    from a ranking.</p>
+
+    <p><strong>The baseline network is badly calibrated.</strong> Look at its column:
+    1.000, 0.000, 1.000, 0.993, 0.002, 1.000. Almost no middle ground. This is the sigmoid
+    saturation from section 10, showing up in practice.</p>
+
+    <p><strong>Applicant E exposes real disagreement.</strong> LogReg declines, the Forest
+    approves, the baseline network declines emphatically, the tuned model sits on the line
+    at 0.501. A real bank would send that file to a human underwriter &#8212; which is a good
+    argument for reporting probabilities rather than bare yes/no labels.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 12 -->
+<section id="s12">
+  <div class="sechead"><span class="secnum">12</span>
+    <h2 class="sect">The three problems we found</h2></div>
+  <div class="col">
+    <p>These came out of checking the team's work. None changes the conclusions. All three
+    are far better raised by you than discovered by the examiner.</p>
+
+    <h3>1. The scaler was fitted before the split &#8212; data leakage</h3>
+    <p><strong>The evidence:</strong> across all 1,000 rows the numeric columns have mean
+    exactly 0 and standard deviation exactly 1. Within the 800 training rows alone they
+    don't. If the scaler had been fitted on training data only, it would be the other way
+    round.</p>
+    <p><strong>Why it's a problem:</strong> the test set's statistics influenced the numbers
+    the models trained on. The test set is supposed to be completely unseen. That's
+    <em class="term">data leakage</em>.</p>
+    <p><strong>The good news:</strong> because the raw values were recoverable, we could
+    rebuild the pipeline correctly and measure the damage. Accuracy changed by
+    <strong>0.0000</strong>, ROC-AUC by at most <strong>0.001</strong>.</p>
+
+    <div class="box say">
+      <span class="lab">Say this in the discussion</span>
+      <p>&ldquo;Yes, we found that. It's a genuine methodological error. We quantified it
+      by reconstructing the raw values and rebuilding the pipeline correctly &#8212; accuracy
+      moved by 0.0000 and AUC by at most 0.001, so our conclusions hold. StandardScaler
+      only transfers two summary statistics per column and no label information, which is
+      why the effect is so small. In production we'd wrap it in
+      <code>sklearn.pipeline.Pipeline</code> so the scaler is fitted inside each fold.&rdquo;</p>
+    </div>
+
+    <h3>2. One of the three assigned modifications is still missing</h3>
+    <p>Class weights: done. <strong>Weight initialization: now done too.</strong>
+    ModelCheckpoint: still missing.</p>
+    <p>On <strong>weight initialization</strong> &#8212; Person 3 has now added it. By default
+    Keras uses <code>GlorotUniform</code>, which scales the starting random weights by
+    <code>&#8730;(2/(fan_in + fan_out))</code> to keep signal variance stable across layers.
+    <code>HeNormal</code> uses <code>&#8730;(2/fan_in)</code> instead, the correct adjustment for
+    ReLU, because ReLU zeroes out about half the activations and so halves the variance.</p>
+    <p><strong>The result: HeNormal reached 0.785 accuracy and 0.733 recall &#8212; slightly
+    <em>behind</em> the default's 0.790 and 0.767.</strong> Say that plainly. It is a measured
+    result, not a failed experiment: HeNormal's benefit compounds with depth, and with only two
+    hidden layers there is barely any variance decay to correct. You can see the initializer
+    working in the weights themselves &#8212; HeNormal starts wider, and its first layer finishes at
+    spread 0.209 against the baseline's 0.175.</p>
+    <p>On <strong>ModelCheckpoint</strong> &#8212; Person 3 used
+    <code>EarlyStopping(restore_best_weights=True)</code>, which restores the best weights
+    <em>in memory</em>. <code>ModelCheckpoint(save_best_only=True)</code> writes them
+    <em>to disk</em> whenever validation improves, so they survive a crash. Similar effect,
+    not the same thing. <code>OPTIONAL_missing_modifications.py</code> in your folder
+    implements both.</p>
+
+    <h3>3. No random seed</h3>
+    <p>Covered in section 08. Re-running the notebook gives a different model each time.
+    One line fixes it &#8212; <code>tf.keras.utils.set_random_seed(42)</code> &#8212; and results
+    should be reported as mean &#177; standard deviation rather than a single number.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 13 -->
+<section id="s13">
+  <div class="sechead"><span class="secnum">13</span>
+    <h2 class="sect">Numbers to memorise</h2></div>
+  <div class="col">
+    <h4>The dataset</h4>
+    <ul>
+      <li>1,000 applicants &#183; 20 original features &#183; <strong>48 after encoding</strong></li>
+      <li>Split <strong>800 train / 200 test</strong></li>
+      <li>Overall <strong>700 good / 300 bad</strong>; test set <strong>140 good / 60 bad</strong></li>
+    </ul>
+
+    <h4>The network</h4>
+    <ul>
+      <li>Architecture <strong>48 &#8594; 64 (ReLU) &#8594; 32 (ReLU) &#8594; 1 (sigmoid)</strong></li>
+      <li>Tuned: <strong>learning rate 0.0005, batch size 32, early stopping patience 5</strong></li>
+      <li>Class weights: <strong>bad 1.67, good 0.71</strong> &#8212; about <strong>2.3&#215;</strong> the penalty</li>
+      <li>Stopped around epoch <strong>34</strong> of a maximum 50</li>
+    </ul>
+
+    <h4>The final model's confusion matrix</h4>
+    <ul>
+      <li><strong>46</strong> defaulters caught &#183; <strong>14</strong> bad loans approved</li>
+      <li><strong>28</strong> good customers rejected &#183; <strong>112</strong> good loans made</li>
+    </ul>
+
+    <h4>The headline comparison</h4>
+    <ul>
+      <li>Tuned NN: accuracy <strong>0.790</strong>, recall(bad) <strong>0.767</strong>, ROC-AUC <strong>0.850</strong></li>
+      <li>Logistic Regression: accuracy <strong>0.800</strong>, recall(bad) <strong>0.583</strong>, ROC-AUC <strong>0.835</strong></li>
+      <li>Across 15 seeds: accuracy <strong>0.758 &#177; 0.010</strong>, recall <strong>0.744 &#177; 0.030</strong>, AUC <strong>0.832 &#177; 0.009</strong></li>
+    </ul>
+
+    <h4>Weight spreads</h4>
+    <ul>
+      <li>Output layer: <strong>0.637 baseline &#8594; 0.289 tuned</strong></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================================================================ 14 -->
+<section id="s14">
+  <div class="sechead"><span class="secnum">14</span>
+    <h2 class="sect">Glossary</h2></div>
+  <div class="col">
+    <dl class="gloss">
+      <dt>Feature</dt><dd>One input column describing an applicant. You have 48.</dd>
+      <dt>Target / label</dt><dd>The answer column &#8212; <code>Creditability</code>, 1 = good, 0 = bad.</dd>
+      <dt>Training set / test set</dt><dd>800 rows the models learn from; 200 hidden rows used only to judge them.</dd>
+      <dt>Validation set</dt><dd>A slice of the training data (20%) held back during training to detect overfitting. Different from the test set.</dd>
+      <dt>Class imbalance</dt><dd>When one outcome is much more common than the other. Here 70/30.</dd>
+      <dt>One-hot encoding</dt><dd>Replacing a categorical column with one yes/no column per category.</dd>
+      <dt>Standardisation</dt><dd>Rescaling a column to mean 0, standard deviation 1, so big-numbered columns don't dominate.</dd>
+      <dt>Weight</dt><dd>A learned number controlling how strongly one input influences the next layer.</dd>
+      <dt>Bias</dt><dd>A learned number added per neuron, shifting its output independently of the inputs.</dd>
+      <dt>ReLU</dt><dd>Activation function: negatives become 0, positives pass through. Lets the network learn non-linear patterns.</dd>
+      <dt>Sigmoid</dt><dd>Squashes any number into 0&#8211;1, so the output reads as a probability.</dd>
+      <dt>Epoch</dt><dd>One complete pass through all 800 training rows.</dd>
+      <dt>Batch size</dt><dd>How many rows are processed before the weights get nudged. Here 32.</dd>
+      <dt>Learning rate</dt><dd>How big each nudge is. Too big overshoots, too small never arrives.</dd>
+      <dt>Loss</dt><dd>The number measuring how wrong the predictions are. Training minimises it.</dd>
+      <dt>Hyperparameter</dt><dd>A setting you choose before training (learning rate, batch size), as opposed to a weight, which is learned.</dd>
+      <dt>Overfitting</dt><dd>Memorising the training data instead of learning the pattern. Shows as good training scores and poor test scores.</dd>
+      <dt>Early stopping</dt><dd>Halting training when validation loss stops improving, to prevent overfitting.</dd>
+      <dt>Class weights</dt><dd>Making errors on the rare class cost more, so the model stops ignoring it.</dd>
+      <dt>Confusion matrix</dt><dd>The 2&#215;2 table of predicted versus actual. Every other metric is arithmetic on it.</dd>
+      <dt>Recall</dt><dd>Of all the real cases of a class, what fraction did we catch. Your key metric.</dd>
+      <dt>Precision</dt><dd>Of everything we flagged as a class, what fraction really was.</dd>
+      <dt>F1</dt><dd>Harmonic mean of precision and recall &#8212; one number that punishes neglecting either.</dd>
+      <dt>ROC-AUC</dt><dd>Probability the model scores a random good applicant above a random bad one. Threshold-independent.</dd>
+      <dt>Threshold</dt><dd>The cut-off turning a probability into a decision. 0.50 by convention, not by law.</dd>
+      <dt>Feature importance</dt><dd>How much each input column contributes to the model's predictions.</dd>
+      <dt>Permutation importance</dt><dd>Shuffle one column, measure how much performance drops. Works on any model.</dd>
+      <dt>Data leakage</dt><dd>Information from the test set influencing training. Makes results look better than they are.</dd>
+      <dt>Random seed</dt><dd>A fixed starting point for randomness, so a run can be reproduced exactly.</dd>
+    </dl>
+  </div>
+</section>
+
+<footer>
+  <p>Companion to <strong>Person4_Report.html</strong> (the formal write-up) and
+  <strong>VIVA_STUDY_NOTES.md</strong> (question-by-question prep). Every number here is
+  reproduced by <code>verify_all.py</code> in the deliverables folder.</p>
+</footer>
+
+</div>

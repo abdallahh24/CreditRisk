@@ -1,0 +1,7 @@
+Applicant,Note,LogReg P(good),LogReg decision,RandForest P(good),RandForest decision,NN base P(good),NN base decision,NN HeNormal P(good),NN HeNormal decision,NN tuned P(good),NN tuned decision,FINAL MODEL P(good),FINAL DECISION
+A. Textbook low risk,"Older, large savings, long employment, small short loan",0.9961,APPROVE,0.83,APPROVE,1.0,APPROVE,0.9833,APPROVE,0.9935,APPROVE,0.9935,APPROVE
+B. Textbook high risk,"Young, overdrawn account, no savings, very large long loan",0.0111,DECLINE,0.3433,DECLINE,0.0,DECLINE,0.0177,DECLINE,0.066,DECLINE,0.066,DECLINE
+"C. Middle-aged, no checking account","Tests Account_Balance_4, the single most important feature",0.9462,APPROVE,0.86,APPROVE,1.0,APPROVE,0.8829,APPROVE,0.9462,APPROVE,0.9462,APPROVE
+D. Same as C but overdrawn,Identical to C except Account_Balance 4 -> 1; isolates that feature,0.797,APPROVE,0.6233,APPROVE,0.9925,APPROVE,0.7181,APPROVE,0.8194,APPROVE,0.8194,APPROVE
+E. Borderline,"Mixed signals, tuned by search to land on the 0.50 threshold",0.4689,DECLINE,0.57,APPROVE,0.0017,DECLINE,0.6383,APPROVE,0.5006,APPROVE,0.5006,APPROVE
+"F. Young professional, small loan","Young but stable: good account, guarantor, modest request",0.9939,APPROVE,0.87,APPROVE,1.0,APPROVE,0.979,APPROVE,0.974,APPROVE,0.974,APPROVE

@@ -1,0 +1,6 @@
+Model,Actual Bad -> Pred Bad,Actual Bad -> Pred Good,Actual Good -> Pred Bad,Actual Good -> Pred Good
+Logistic Regression,35,25,15,125
+Random Forest,25,35,7,133
+Neural Network (baseline),33,27,24,116
+Neural Network (HeNormal),44,16,27,113
+Neural Network (tuned),46,14,28,112

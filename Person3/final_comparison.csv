@@ -1,0 +1,5 @@
+Experiment,Modification,Learning Rate,Batch Size,Max Epochs,Accuracy,ROC-AUC
+Baseline NN,None,0.001,32,50,0.745,0.7626
+Class Weights + Hyperparameter Tuning,Class Weights + Early Stopping,0.0005,32,50,0.79,0.8498
+Weight Initialization,HeNormal + Class Weights + Early Stopping,0.0005,32,50,0.785,0.8387
+Low Learning Rate,Class Weights + Early Stopping,0.0001,32,50,0.72,0.7794

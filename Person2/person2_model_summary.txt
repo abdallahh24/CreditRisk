@@ -1,0 +1,11 @@
+Project 4 - Person 2 Baseline Models
+Train shape: (800, 48)
+Test shape: (200, 48)
+
+              Model  Test Accuracy                                                                   Status
+Logistic Regression          0.800                                                       trained_and_tested
+      Random Forest          0.785                                                       trained_and_tested
+     Neural Network            NaN existing_keras_model_kept; TensorFlow not installed in build environment
+
+Neural Network architecture: Input(48) -> Dense(64, ReLU) -> Dense(32, ReLU) -> Dense(1, Sigmoid)
+Person 3 should apply the assigned NN modifications; do not mix those modifications into this baseline.

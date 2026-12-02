@@ -1,0 +1,4 @@
+Experiment,Modification,Learning Rate,Batch Size,Test Accuracy,ROC-AUC
+Baseline NN,None,0.001,32,0.745,0.7626190476190476
+Class Weights + Tuning,Class Weights + Early Stopping,0.0005,32,0.79,0.8497619047619047
+Low Learning Rate,Class Weights + Early Stopping,0.0001,32,0.72,0.7794047619047619

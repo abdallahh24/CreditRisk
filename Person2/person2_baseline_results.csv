@@ -1,0 +1,4 @@
+Model,Test Accuracy,Status
+Logistic Regression,0.8,trained_and_tested
+Random Forest,0.785,trained_and_tested
+Neural Network,,existing_keras_model_kept; TensorFlow not installed in build environment
